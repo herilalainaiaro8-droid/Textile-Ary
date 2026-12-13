@@ -1,0 +1,11 @@
+# Dépendances
+node_modules/
+
+# Builds
+target/
+dist/
+.angular/
+
+# Divers
+.DS_Store
+*.log

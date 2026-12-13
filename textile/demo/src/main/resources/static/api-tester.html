@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Textile SIO — Testeur d'API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+<link href="/css/style.css" rel="stylesheet"/>
+<style>
+  body { padding-bottom: 3rem; }
+  .tester-header {
+    background: linear-gradient(180deg, var(--indigo-dark) 0%, #1C2450 100%);
+    border-bottom: 3px solid var(--clay);
+    color: var(--white);
+    box-shadow: 0 2px 12px rgba(33, 31, 46, .18);
+    padding: 1.15rem 1.5rem;
+  }
+  .tester-header h1 { color: var(--white); font-family: var(--font-title); font-size: 1.25rem; font-weight: 700; margin: 0; letter-spacing: -.02em; }
+  .tester-header p { color: var(--white-80); font-size: .86rem; margin: .25rem 0 0; }
+  .shell { max-width: 1180px; margin: 0 auto; padding: 1.4rem 1.5rem; }
+
+  .auth-bar {
+    display: flex; flex-wrap: wrap; align-items: end; gap: .9rem;
+    background: var(--panel); border: 1px solid var(--sand); border-radius: var(--radius-lg);
+    padding: 1.05rem 1.2rem; margin-bottom: 1.35rem; box-shadow: var(--shadow-panel);
+  }
+  .auth-bar .field { display: flex; flex-direction: column; gap: .3rem; flex: 1 1 180px; }
+  .auth-bar label { font-size: .76rem; color: var(--ink-soft); font-weight: 600; letter-spacing: .03em; }
+  .auth-bar input, .auth-bar select {
+    border: 1px solid var(--sand-dark); border-radius: var(--radius-sm);
+    padding: .48rem .65rem; font-size: .88rem; font-family: inherit;
+    color: var(--ink); background: var(--panel);
+    transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+  }
+  .auth-bar input:focus, .auth-bar select:focus {
+    border-color: var(--indigo); box-shadow: 0 0 0 .2rem var(--indigo-tint); outline: none;
+  }
+  .auth-bar .hint { font-size: .8rem; color: var(--ink-faint); margin-left: auto; align-self: center; }
+
+  .tabs { display: flex; gap: .3rem; flex-wrap: wrap; margin-bottom: 1.1rem; border-bottom: 1px solid var(--sand); }
+  .tab-btn {
+    border: none; background: transparent; padding: .6rem 1rem; font-family: var(--font-title);
+    font-weight: 600; font-size: .88rem; color: var(--ink-soft); cursor: pointer;
+    border-bottom: 2px solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition: color .18s var(--ease), background-color .18s var(--ease);
+  }
+  .tab-btn:hover { color: var(--indigo); background: var(--indigo-tint); }
+  .tab-btn.active { color: var(--indigo); border-bottom-color: var(--indigo); }
+  .tab-btn:focus-visible { outline: 2px solid var(--indigo); outline-offset: -2px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .op-card {
+    background: var(--panel); border: 1px solid var(--sand); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-panel); margin-bottom: 1.1rem;
+    transition: box-shadow .18s var(--ease), border-color .18s var(--ease);
+  }
+  .op-card:hover { border-color: var(--sand-dark); box-shadow: var(--shadow-raised); }
+  .op-card .op-head {
+    padding: .85rem 1.15rem; border-bottom: 1px solid var(--sand);
+    font-family: var(--font-title); font-weight: 600; font-size: .95rem;
+    display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
+  }
+  .method-tag {
+    font-family: var(--font-mono); font-size: .72rem; font-weight: 700;
+    padding: .18rem .5rem; border-radius: 5px; color: var(--white);
+    letter-spacing: .04em;
+  }
+  .m-get { background: var(--indigo); }
+  .m-post { background: var(--sage); }
+  .m-put { background: var(--clay); }
+  .m-delete { background: var(--brick); }
+  .op-card .op-body { padding: 1.05rem 1.15rem; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
+  .field-sm { display: flex; flex-direction: column; gap: .3rem; }
+  .field-sm label { font-size: .76rem; color: var(--ink-soft); font-weight: 600; letter-spacing: .03em; }
+
+  .line-row { display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr 0.8fr auto; gap: .5rem; margin-bottom: .5rem; align-items: end; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+
+  .result-table { margin-top: 1rem; }
+
+  #response-panel {
+    position: sticky; bottom: 0; z-index: 20;
+    background: var(--ink); color: #E9E7F0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .25); margin-top: 1.5rem;
+  }
+  #response-panel .rp-head {
+    display: flex; align-items: center; gap: .7rem; padding: .75rem 1.15rem;
+    border-bottom: 1px solid var(--white-12); flex-wrap: wrap;
+  }
+  #response-panel .rp-url { font-family: var(--font-mono); font-size: .82rem; color: #C9C6DA; word-break: break-all; }
+  .status-chip {
+    font-family: var(--font-mono); font-weight: 700; font-size: .78rem;
+    padding: .18rem .6rem; border-radius: 999px;
+  }
+  .status-ok { background: var(--sage); color: var(--white); }
+  .status-err { background: var(--brick); color: var(--white); }
+  .status-pending { background: var(--sand-dark); color: var(--ink); }
+  #response-body {
+    margin: 0; padding: 1rem 1.15rem; max-height: 260px; overflow: auto;
+    font-family: var(--font-mono); font-size: .82rem; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .rp-time { font-size: .78rem; color: #ABA8C0; margin-left: auto; }
+
+  @media (max-width: 991.98px) {
+    .shell { padding: 1.1rem; }
+    .line-row { grid-template-columns: 1fr 1fr; }
+    .line-row .field-sm:first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 575.98px) {
+    .tester-header { padding: .9rem 1rem; }
+    .tester-header h1 { font-size: 1.05rem; }
+    .auth-bar { padding: .85rem .9rem; gap: .65rem; }
+    .auth-bar .hint { margin-left: 0; }
+    .line-row { grid-template-columns: 1fr; }
+    .line-row .field-sm:first-child { grid-column: auto; }
+    .tab-btn { padding: .5rem .75rem; font-size: .84rem; }
+    #response-body { font-size: .76rem; padding: .8rem .9rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="tester-header">
+  <h1>Textile SIO — Testeur d'API REST</h1>
+  <p>Interface de test de l'API, dans l'esprit de Postman — envoie des requetes directement depuis le navigateur.</p>
+</div>
+
+<div class="shell">
+
+  <div class="auth-bar">
+    <div class="field">
+      <label>Utilisateur</label>
+      <input id="auth-user" value="admin"/>
+    </div>
+    <div class="field">
+      <label>Mot de passe</label>
+      <input id="auth-pass" type="password" value="admin123"/>
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <select id="auth-role-hint" onchange="applyRoleHint()">
+        <option value="admin:admin123">ADMIN</option>
+        <option value="manager:manager123">MANAGER</option>
+        <option value="operator:operator123">OPERATOR</option>
+        <option value="user:user123">USER</option>
+      </select>
+    </div>
+    <div class="hint">Authentification HTTP Basic envoyee sur chaque requete /api/**.</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('clients', event)">Clients</button>
+    <button class="tab-btn" onclick="showTab('produits', event)">Produits</button>
+    <button class="tab-btn" onclick="showTab('commandes', event)">Commandes</button>
+    <button class="tab-btn" onclick="showTab('production', event)">Production</button>
+    <button class="tab-btn" onclick="showTab('stats', event)">Statistiques</button>
+  </div>
+
+  <!-- ================= CLIENTS ================= -->
+  <div class="panel active" id="panel-clients">
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST/PUT</span> Creer ou modifier un client</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm"><label>ID (pour modifier/supprimer/chercher)</label><input id="cl-id" placeholder="ex: 1"/></div>
+          <div class="field-sm"><label>Nom</label><input id="cl-nom" placeholder="Rasoamanana Textiles"/></div>
+          <div class="field-sm"><label>Email</label><input id="cl-email" placeholder="contact@exemple.mg"/></div>
+          <div class="field-sm"><label>Telephone</label><input id="cl-tel" placeholder="0341234567"/></div>
+          <div class="field-sm"><label>Adresse</label><input id="cl-adresse" placeholder="Antananarivo"/></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-success" onclick="createClient()">Creer (POST)</button>
+          <button class="btn btn-sm btn-primary" onclick="updateClient()">Mettre a jour (PUT)</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="getClient()">Chercher par ID (GET)</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteClient()">Supprimer (DELETE)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-get">GET</span> Liste des clients (pagination / recherche)</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm"><label>Nom contient</label><input id="cl-search-nom"/></div>
+          <div class="field-sm"><label>Page</label><input id="cl-page" type="number" value="0" min="0"/></div>
+          <div class="field-sm"><label>Taille</label><input id="cl-size" type="number" value="10" min="1"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-sm btn-outline-primary" onclick="searchClients()">Rechercher (GET)</button></div>
+        <div class="table-responsive result-table">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>ID</th><th>Nom</th><th>Email</th><th>Telephone</th><th>Commandes</th><th></th></tr></thead>
+            <tbody id="cl-results"><tr><td colspan="6" class="text-muted text-center">Aucune recherche effectuee.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PRODUITS ================= -->
+  <div class="panel" id="panel-produits">
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST/PUT</span> Creer ou modifier un produit</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm"><label>ID</label><input id="pr-id" placeholder="ex: 1"/></div>
+          <div class="field-sm"><label>Reference</label><input id="pr-ref" placeholder="CH-004"/></div>
+          <div class="field-sm"><label>Nom</label><input id="pr-nom" placeholder="Chemise col mao"/></div>
+          <div class="field-sm"><label>Type de tissu</label><input id="pr-tissu" placeholder="Coton"/></div>
+          <div class="field-sm"><label>Prix unitaire</label><input id="pr-prix" type="number" step="0.01" placeholder="18000"/></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-success" onclick="createProduct()">Creer (POST)</button>
+          <button class="btn btn-sm btn-primary" onclick="updateProduct()">Mettre a jour (PUT)</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="getProduct()">Chercher par ID (GET)</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct()">Supprimer (DELETE)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-get">GET</span> Liste des produits (pagination / recherche)</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm"><label>Recherche (nom / reference)</label><input id="pr-search-q"/></div>
+          <div class="field-sm"><label>Page</label><input id="pr-page" type="number" value="0" min="0"/></div>
+          <div class="field-sm"><label>Taille</label><input id="pr-size" type="number" value="10" min="1"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-sm btn-outline-primary" onclick="searchProducts()">Rechercher (GET)</button></div>
+        <div class="table-responsive result-table">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>ID</th><th>Reference</th><th>Nom</th><th>Tissu</th><th>Prix</th><th></th></tr></thead>
+            <tbody id="pr-results"><tr><td colspan="6" class="text-muted text-center">Aucune recherche effectuee.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COMMANDES ================= -->
+  <div class="panel" id="panel-commandes">
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST</span> Nouvelle commande</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm"><label>ID client</label><input id="cmd-clientId" placeholder="ex: 1"/></div>
+          <div class="field-sm"><label>Date de livraison prevue</label><input id="cmd-date" type="date"/></div>
+          <div class="field-sm">
+            <label>Priorite</label>
+            <select id="cmd-priorite">
+              <option value="NORMALE">NORMALE</option>
+              <option value="URGENTE">URGENTE</option>
+              <option value="TRES_URGENTE">TRES_URGENTE</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-3 mb-1 fw-bold small">Lignes de commande</div>
+        <div id="cmd-lines"></div>
+        <button class="btn btn-sm btn-outline-primary" onclick="addLineRow()">+ Ajouter une ligne</button>
+
+        <div class="btn-row"><button class="btn btn-sm btn-success" onclick="createOrder()">Creer la commande (POST)</button></div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-get">GET</span> Rechercher des commandes</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm">
+            <label>Statut</label>
+            <select id="cmd-f-status">
+              <option value="">(tous)</option>
+              <option>CREEE</option><option>EN_PRODUCTION</option><option>CONTROLE_QUALITE</option>
+              <option>PRETE_A_LIVRER</option><option>LIVREE</option><option>ANNULEE</option>
+            </select>
+          </div>
+          <div class="field-sm">
+            <label>Priorite</label>
+            <select id="cmd-f-priority">
+              <option value="">(toutes)</option>
+              <option>NORMALE</option><option>URGENTE</option><option>TRES_URGENTE</option>
+            </select>
+          </div>
+          <div class="field-sm"><label>ID client</label><input id="cmd-f-clientId"/></div>
+          <div class="field-sm"><label>Numero contient</label><input id="cmd-f-numero"/></div>
+          <div class="field-sm"><label>Page</label><input id="cmd-f-page" type="number" value="0" min="0"/></div>
+          <div class="field-sm"><label>Taille</label><input id="cmd-f-size" type="number" value="10" min="1"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-sm btn-outline-primary" onclick="searchOrders()">Rechercher (GET)</button></div>
+        <div class="table-responsive result-table">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>Numero</th><th>Client</th><th>Statut</th><th>Priorite</th><th>Livraison prevue</th><th></th></tr></thead>
+            <tbody id="cmd-results"><tr><td colspan="6" class="text-muted text-center">Aucune recherche effectuee.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-get">GET</span> Commandes en retard</div>
+      <div class="op-body">
+        <div class="btn-row" style="margin-top:0"><button class="btn btn-sm btn-outline-primary" onclick="loadDelayed()">Charger (GET /api/orders/delayed)</button></div>
+        <div class="table-responsive result-table">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>Numero</th><th>Client</th><th>Livraison prevue</th><th>Retard</th></tr></thead>
+            <tbody id="delayed-results"><tr><td colspan="4" class="text-muted text-center">Aucune recherche effectuee.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PRODUCTION ================= -->
+  <div class="panel" id="panel-production">
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-get">GET</span> Voir une commande</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm"><label>ID commande</label><input id="prod-id" placeholder="ex: 1"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-sm btn-outline-primary" onclick="viewOrder()">Voir (GET)</button></div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST</span> Demarrer la production</div>
+      <div class="op-body">
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn btn-sm btn-success" onclick="startProduction()">POST /api/orders/{id}/production/start</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST</span> Terminer une etape</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm">
+            <label>Etape</label>
+            <select id="prod-step">
+              <option>COUPE</option><option>COUTURE</option><option>FINITION</option><option>CONTROLE_QUALITE</option>
+            </select>
+          </div>
+          <div class="field-sm"><label>Quantite traitee</label><input id="prod-qte" type="number" min="0"/></div>
+          <div class="field-sm"><label>Responsable</label><input id="prod-resp" placeholder="Rakoto Jean"/></div>
+          <div class="field-sm"><label>Commentaire (optionnel)</label><input id="prod-comment"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-sm btn-success" onclick="completeStep()">Valider l'etape (POST)</button></div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST</span> Controle qualite</div>
+      <div class="op-body">
+        <div class="grid">
+          <div class="field-sm">
+            <label>Resultat</label>
+            <select id="prod-qc-status"><option>CONFORME</option><option>NON_CONFORME</option></select>
+          </div>
+          <div class="field-sm"><label>Remarques (optionnel)</label><input id="prod-qc-remarques"/></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-sm btn-warning" onclick="applyQualityControl()">Enregistrer (POST)</button></div>
+      </div>
+    </div>
+
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-post">POST</span> Livrer la commande</div>
+      <div class="op-body">
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn btn-sm btn-success" onclick="deliverOrder()">POST /api/orders/{id}/delivery</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= STATISTIQUES ================= -->
+  <div class="panel" id="panel-stats">
+    <div class="op-card">
+      <div class="op-head"><span class="method-tag m-get">GET</span> Statistiques de production</div>
+      <div class="op-body">
+        <div class="btn-row" style="margin-top:0"><button class="btn btn-sm btn-outline-primary" onclick="loadStats()">Charger (GET /api/orders/statistics)</button></div>
+        <div class="row g-3 mt-1" id="stats-tiles"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="response-panel">
+    <div class="rp-head">
+      <span class="status-chip status-pending" id="resp-status">EN ATTENTE</span>
+      <span class="rp-url" id="resp-url">Aucune requete envoyee</span>
+      <span class="rp-time" id="resp-time"></span>
+    </div>
+    <pre id="response-body">Les reponses de l'API s'affichent ici apres chaque action.</pre>
+  </div>
+
+</div>
+
+<script>
+function applyRoleHint() {
+  const [u, p] = document.getElementById('auth-role-hint').value.split(':');
+  document.getElementById('auth-user').value = u;
+  document.getElementById('auth-pass').value = p;
+}
+
+function showTab(name, evt) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  evt.currentTarget.classList.add('active');
+}
+
+function showResponse(method, url, status, data, timeMs) {
+  document.getElementById('resp-url').textContent = method + ' ' + url;
+  document.getElementById('resp-time').textContent = timeMs != null ? timeMs + ' ms' : '';
+  const chip = document.getElementById('resp-status');
+  chip.textContent = status === 0 ? 'ERREUR RESEAU' : status;
+  chip.className = 'status-chip ' + (status >= 200 && status < 400 ? 'status-ok' : 'status-err');
+  const body = document.getElementById('response-body');
+  body.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+}
+
+async function callApi(method, path, body) {
+  const user = document.getElementById('auth-user').value;
+  const pass = document.getElementById('auth-pass').value;
+  const headers = { 'Content-Type': 'application/json' };
+  if (user) headers['Authorization'] = 'Basic ' + btoa(user + ':' + pass);
+  const opts = { method, headers };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+
+  const started = performance.now();
+  try {
+    const res = await fetch(path, opts);
+    const elapsed = Math.round(performance.now() - started);
+    const text = await res.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    showResponse(method, path, res.status, data, elapsed);
+    return { ok: res.ok, status: res.status, data };
+  } catch (e) {
+    showResponse(method, path, 0, { error: e.message }, null);
+    return { ok: false, status: 0, data: null };
+  }
+}
+
+function val(id) { return document.getElementById(id).value.trim(); }
+function num(id) { const v = val(id); return v === '' ? null : Number(v); }
+
+/* ---------------- Clients ---------------- */
+function clientBody() {
+  return { nom: val('cl-nom'), email: val('cl-email'), telephone: val('cl-tel'), adresse: val('cl-adresse') };
+}
+async function createClient() { await callApi('POST', '/api/clients', clientBody()); }
+async function updateClient() {
+  const id = val('cl-id'); if (!id) return alert('Renseigne un ID.');
+  await callApi('PUT', '/api/clients/' + id, clientBody());
+}
+async function getClient() {
+  const id = val('cl-id'); if (!id) return alert('Renseigne un ID.');
+  const r = await callApi('GET', '/api/clients/' + id);
+  if (r.ok && r.data) {
+    document.getElementById('cl-nom').value = r.data.nom || '';
+    document.getElementById('cl-email').value = r.data.email || '';
+    document.getElementById('cl-tel').value = r.data.telephone || '';
+    document.getElementById('cl-adresse').value = r.data.adresse || '';
+  }
+}
+async function deleteClient() {
+  const id = val('cl-id'); if (!id) return alert('Renseigne un ID.');
+  await callApi('DELETE', '/api/clients/' + id);
+}
+async function searchClients() {
+  const params = new URLSearchParams();
+  if (val('cl-search-nom')) params.set('nom', val('cl-search-nom'));
+  params.set('page', val('cl-page') || '0');
+  params.set('size', val('cl-size') || '10');
+  const r = await callApi('GET', '/api/clients?' + params.toString());
+  const tbody = document.getElementById('cl-results');
+  const items = r.ok && r.data ? r.data.content : [];
+  tbody.innerHTML = items && items.length ? items.map(c => `
+    <tr>
+      <td>${c.id}</td><td>${c.nom ?? ''}</td><td>${c.email ?? ''}</td>
+      <td>${c.telephone ?? ''}</td><td>${c.nombreCommandes ?? 0}</td>
+      <td><button class="btn btn-sm btn-outline-primary" onclick="loadClientInto(${c.id})">Charger</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="text-muted text-center">Aucun resultat.</td></tr>';
+}
+function loadClientInto(id) { document.getElementById('cl-id').value = id; getClient(); }
+
+/* ---------------- Produits ---------------- */
+function productBody() {
+  return { reference: val('pr-ref'), nom: val('pr-nom'), typeTissu: val('pr-tissu'), prixUnitaire: num('pr-prix') };
+}
+async function createProduct() { await callApi('POST', '/api/products', productBody()); }
+async function updateProduct() {
+  const id = val('pr-id'); if (!id) return alert('Renseigne un ID.');
+  await callApi('PUT', '/api/products/' + id, productBody());
+}
+async function getProduct() {
+  const id = val('pr-id'); if (!id) return alert('Renseigne un ID.');
+  const r = await callApi('GET', '/api/products/' + id);
+  if (r.ok && r.data) {
+    document.getElementById('pr-ref').value = r.data.reference || '';
+    document.getElementById('pr-nom').value = r.data.nom || '';
+    document.getElementById('pr-tissu').value = r.data.typeTissu || '';
+    document.getElementById('pr-prix').value = r.data.prixUnitaire ?? '';
+  }
+}
+async function deleteProduct() {
+  const id = val('pr-id'); if (!id) return alert('Renseigne un ID.');
+  await callApi('DELETE', '/api/products/' + id);
+}
+async function searchProducts() {
+  const params = new URLSearchParams();
+  if (val('pr-search-q')) params.set('q', val('pr-search-q'));
+  params.set('page', val('pr-page') || '0');
+  params.set('size', val('pr-size') || '10');
+  const r = await callApi('GET', '/api/products?' + params.toString());
+  const tbody = document.getElementById('pr-results');
+  const items = r.ok && r.data ? r.data.content : [];
+  tbody.innerHTML = items && items.length ? items.map(p => `
+    <tr>
+      <td>${p.id}</td><td>${p.reference ?? ''}</td><td>${p.nom ?? ''}</td>
+      <td>${p.typeTissu ?? ''}</td><td>${p.prixUnitaire ?? ''}</td>
+      <td><button class="btn btn-sm btn-outline-primary" onclick="loadProductInto(${p.id})">Charger</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="text-muted text-center">Aucun resultat.</td></tr>';
+}
+function loadProductInto(id) { document.getElementById('pr-id').value = id; getProduct(); }
+
+/* ---------------- Commandes ---------------- */
+let lineCount = 0;
+function addLineRow() {
+  lineCount++;
+  const row = document.createElement('div');
+  row.className = 'line-row';
+  row.id = 'line-' + lineCount;
+  row.innerHTML = `
+    <div class="field-sm"><label>ID produit</label><input id="line-${lineCount}-productId" placeholder="ex: 1"/></div>
+    <div class="field-sm"><label>Quantite</label><input id="line-${lineCount}-quantite" type="number" min="1"/></div>
+    <div class="field-sm"><label>Taille</label><input id="line-${lineCount}-taille" placeholder="M"/></div>
+    <div class="field-sm"><label>Couleur</label><input id="line-${lineCount}-couleur" placeholder="Bleu"/></div>
+    <button class="btn btn-sm btn-danger" onclick="document.getElementById('line-${lineCount}').remove()">✕</button>`;
+  document.getElementById('cmd-lines').appendChild(row);
+}
+addLineRow();
+
+async function createOrder() {
+  const lineDivs = document.querySelectorAll('#cmd-lines .line-row');
+  const lines = Array.from(lineDivs).map(div => {
+    const id = div.id;
+    return {
+      productId: num(id + '-productId'),
+      quantite: num(id + '-quantite'),
+      taille: document.getElementById(id + '-taille').value.trim(),
+      couleur: document.getElementById(id + '-couleur').value.trim()
+    };
+  });
+  const body = {
+    clientId: num('cmd-clientId'),
+    datePrevueLivraison: val('cmd-date'),
+    priorite: val('cmd-priorite'),
+    lines
+  };
+  await callApi('POST', '/api/orders', body);
+}
+
+async function searchOrders() {
+  const params = new URLSearchParams();
+  if (val('cmd-f-status')) params.set('status', val('cmd-f-status'));
+  if (val('cmd-f-priority')) params.set('priority', val('cmd-f-priority'));
+  if (val('cmd-f-clientId')) params.set('clientId', val('cmd-f-clientId'));
+  if (val('cmd-f-numero')) params.set('numero', val('cmd-f-numero'));
+  params.set('page', val('cmd-f-page') || '0');
+  params.set('size', val('cmd-f-size') || '10');
+  const r = await callApi('GET', '/api/orders?' + params.toString());
+  const tbody = document.getElementById('cmd-results');
+  const items = r.ok && r.data ? r.data.content : [];
+  tbody.innerHTML = items && items.length ? items.map(o => `
+    <tr>
+      <td>${o.numeroCommande ?? ''}</td><td>${o.clientNom ?? ''}</td>
+      <td>${o.statut ?? ''}</td><td>${o.priorite ?? ''}</td><td>${o.datePrevueLivraison ?? ''}</td>
+      <td><button class="btn btn-sm btn-outline-primary" onclick="loadOrderInto(${o.id})">Voir</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="text-muted text-center">Aucun resultat.</td></tr>';
+}
+function loadOrderInto(id) {
+  document.getElementById('prod-id').value = id;
+  document.querySelectorAll('.tab-btn')[3].click();
+  viewOrder();
+}
+
+async function loadDelayed() {
+  const r = await callApi('GET', '/api/orders/delayed');
+  const tbody = document.getElementById('delayed-results');
+  const items = r.ok && Array.isArray(r.data) ? r.data : [];
+  tbody.innerHTML = items.length ? items.map(o => `
+    <tr><td>${o.numeroCommande ?? ''}</td><td>${o.clientNom ?? ''}</td>
+    <td>${o.datePrevueLivraison ?? ''}</td><td>${o.retardJours ?? 0} j</td></tr>`).join('')
+    : '<tr><td colspan="4" class="text-muted text-center">Aucune commande en retard.</td></tr>';
+}
+
+/* ---------------- Production ---------------- */
+async function viewOrder() {
+  const id = val('prod-id'); if (!id) return alert('Renseigne un ID de commande.');
+  await callApi('GET', '/api/orders/' + id);
+}
+async function startProduction() {
+  const id = val('prod-id'); if (!id) return alert('Renseigne un ID de commande.');
+  await callApi('POST', '/api/orders/' + id + '/production/start');
+}
+async function completeStep() {
+  const id = val('prod-id'); if (!id) return alert('Renseigne un ID de commande.');
+  const step = val('prod-step');
+  const body = { quantiteTraitee: num('prod-qte'), responsable: val('prod-resp'), commentaire: val('prod-comment') || null };
+  await callApi('POST', '/api/orders/' + id + '/production/steps/' + step + '/complete', body);
+}
+async function applyQualityControl() {
+  const id = val('prod-id'); if (!id) return alert('Renseigne un ID de commande.');
+  const body = { status: val('prod-qc-status'), remarques: val('prod-qc-remarques') || null };
+  await callApi('POST', '/api/orders/' + id + '/quality-control', body);
+}
+async function deliverOrder() {
+  const id = val('prod-id'); if (!id) return alert('Renseigne un ID de commande.');
+  await callApi('POST', '/api/orders/' + id + '/delivery');
+}
+
+/* ---------------- Statistiques ---------------- */
+async function loadStats() {
+  const r = await callApi('GET', '/api/orders/statistics');
+  const wrap = document.getElementById('stats-tiles');
+  if (!r.ok || !r.data) { wrap.innerHTML = ''; return; }
+  const s = r.data;
+  const tiles = [
+    ['Total commandes', s.total], ['En production', s.enProduction],
+    ['Livrees', s.livrees], ['En retard', s.enRetard],
+    ['Taux de conformite', (s.tauxConformite ?? 0) + ' %']
+  ];
+  wrap.innerHTML = tiles.map(([label, value]) => `
+    <div class="col-md-3 col-6">
+      <div class="stat-tile"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>
